@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiAoo's Academic Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;600;800&family=JetBrains+Mono:wght@400&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
+    <style>
+        /* --- 基础变量与主题定义 --- */
+        :root {
+            /* 默认主题 (Blue) */
+            --primary: #70a1ff;
+            --primary-dark: #3742fa;
+            --bg-grad-1: #a8c0ff;
+            --bg-grad-2: #3f2b96;
+            --accent: #ff4757;
+            
+            --glass-bg: rgba(255, 255, 255, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --text-main: #2f3542;
+            --text-sub: #57606f;
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        /* 主题 2: Sage Green (鼠尾草绿) */
+        [data-theme="1"] {
+            --primary: #7bed9f;
+            --primary-dark: #2ed573;
+            --bg-grad-1: #d1fae5;
+            --bg-grad-2: #059669;
+            --accent: #ffa502;
+        }
+        /* 主题 3: Dusty Rose (干枯玫瑰) */
+        [data-theme="2"] {
+            --primary: #ffb8b8;
+            --primary-dark: #ff6b81;
+            --bg-grad-1: #ffeaa7;
+            --bg-grad-2: #ff7675;
+            --accent: #74b9ff;
+        }
+        /* 主题 4: Nordic Grey (迷雾灰) */
+        [data-theme="3"] {
+            --primary: #ced6e0;
+            --primary-dark: #747d8c;
+            --bg-grad-1: #f1f2f6;
+            --bg-grad-2: #2f3542;
+            --accent: #ff6348;
+            --text-main: #1e272e;
+        }
+        /* 主题 5: Warm Sand (暖沙金) */
+        [data-theme="4"] {
+            --primary: #ffeaa7;
+            --primary-dark: #e1b12c;
+            --bg-grad-1: #fdfbf7;
+            --bg-grad-2: #d1ccc0;
+            --accent: #ff6b81;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+        
+        body {
+            font-family: 'SF Pro Display', -apple-system, sans-serif;
+            background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2));
+            background-size: 400% 400%;
+            animation: gradientBG 20s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-main);
+            padding: 20px;
+            transition: background 0.8s ease;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 主布局 */
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* 两列布局 */
+            gap: 20px;
+            width: 1000px;
+            max-width: 95vw;
+        }
+
+        /* 卡片通用毛玻璃 */
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px 0 rgba(0,0,0,0.1); }
+
+        /* 顶部区域：时间和状态各占一半 */
+        .header-group {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* 时间卡片 */
+        .time-section h1 { font-size: 3.5rem; font-weight: 800; color: var(--text-main); letter-spacing: -2px; line-height: 1; }
+        .time-section p { font-size: 1.1rem; color: var(--text-sub); margin-top: 5px; font-weight: 500; }
+
+        /* 状态卡片 */
+        .status-section { display: flex; flex-direction: column; justify-content: space-between; }
+        .status-badge { align-self: flex-start; background: var(--primary-dark); color: white; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px; transition: background 0.5s; }
+        .status-title { font-size: 1.8rem; font-weight: 700; color: var(--primary-dark); transition: color 0.5s; }
+        .status-sub { color: var(--text-sub); font-size: 0.9rem; }
+        .grad-text { text-align: right; margin-top: 10px; }
+        .grad-num { font-size: 1.5rem; font-weight: 800; color: var(--accent); transition: color 0.5s; }
+
+        /* 进度条 (嵌入在状态卡片下方) */
+        .progress-box { margin-top: 15px; }
+        .progress-track { width: 100%; height: 8px; background: rgba(0,0,0,0.05); border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--primary-dark); width: 0%; border-radius: 10px; transition: width 1s ease, background 0.5s; }
+
+        /* 名言卡片 */
+        .quote-card {
+            grid-column: 1 / -1;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 120px;
+            position: relative; /* For hover controls */
+        }
+        .quote-text {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.3rem;
+            color: var(--text-main);
+            transition: opacity 0.3s;
+            padding: 0 40px;
+        }
+        /* 悬浮控制箭头 */
+        .quote-nav {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none; /* 默认不挡鼠标 */
+        }
+        .quote-card:hover .quote-nav { opacity: 1; pointer-events: auto; }
+        .nav-btn {
+            background: rgba(255,255,255,0.5);
+            border: none;
+            width: 30px; height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: var(--primary-dark);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .nav-btn:hover { background: white; transform: scale(1.1); }
+
+        /* 日历卡片 */
+        .calendar-card {
+            grid-column: 1 / -1;
+        }
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+        .day-head { text-align: center; font-size: 0.85rem; font-weight: 600; color: var(--text-sub); margin-bottom: 10px; }
+        
+        .day-cell {
+            aspect-ratio: 1;
+            border-radius: 50%; /* 圆圈 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            border: 2px solid transparent;
+        }
+        .day-cell:hover { background: rgba(255,255,255,0.5); transform: scale(1.1); }
+        
+        /* 日历状态类 */
+        .day-cell.today { border-color: var(--primary-dark); color: var(--primary-dark); font-weight: 800; }
+        .day-cell.has-class { background: rgba(255,255,255,0.25); }
+        /* 重点：有笔记的日期变色 */
+        .day-cell.has-note { 
+            background: var(--primary-dark) !important; 
+            color: white !important;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        /* 底部署名 */
+        .footer {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-top: 20px;
+            color: rgba(255,255,255,0.6);
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+        }
+
+        /* 悬浮功能按钮 (主题切换) */
+        .theme-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            padding: 10px 15px;
+            border-radius: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-main);
+            box-shadow: var(--shadow);
+            z-index: 100;
+            transition: transform 0.2s;
+        }
+        .theme-btn:hover { transform: scale(1.05); background: white; }
+        .color-dot { width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent)); }
+
+        /* --- 笔记模态框 (Modal) --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        .note-modal {
+            background: rgba(255, 255, 255, 0.85);
+            width: 400px;
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+            transform: translateY(20px);
+            transition: transform 0.3s;
+            display: flex; flex-direction: column; gap: 15px;
+        }
+        .modal-overlay.active .note-modal { transform: translateY(0); }
+        
+        .note-header { font-size: 1.2rem; font-weight: 700; color: var(--primary-dark); }
+        .note-textarea {
+            width: 100%; height: 150px;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 12px;
+            padding: 15px;
+            font-family: inherit;
+            font-size: 1rem;
+            background: rgba(255,255,255,0.5);
+            resize: none;
+        }
+        .note-textarea:focus { border-color: var(--primary-dark); background: white; }
+        .modal-btns { display: flex; justify-content: flex-end; gap: 10px; }
+        .btn { padding: 8px 20px; border-radius: 12px; border: none; cursor: pointer; font-weight: 600; transition: opacity 0.2s; }
+        .btn:hover { opacity: 0.8; }
+        .btn-save { background: var(--primary-dark); color: white; }
+        .btn-cancel { background: #dfe4ea; color: var(--text-main); }
+        .btn-delete { background: var(--accent); color: white; margin-right: auto; }
+
+        /* 手机适配 */
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+            .header-group { grid-template-columns: 1fr; }
+            .time-section h1 { font-size: 2.5rem; }
+            .quote-text { font-size: 1.1rem; padding: 0 30px; }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="theme-btn" onclick="toggleTheme()">
+        <div class="color-dot"></div>
+        <span>Theme Switch</span>
+    </button>
+
+    <div class="container">
+        <div class="header-group">
+            <div class="card time-section">
+                <h1 id="clock-time">00:00</h1>
+                <p id="clock-date">Loading...</p>
+                <p id="clock-day" style="margin-top:0; font-size:1.5rem; color:var(--primary-dark); font-weight:700;"></p>
+            </div>
+
+            <div class="card status-section">
+                <div>
+                    <div class="status-badge" id="term-badge">Checking...</div>
+                    <div class="status-title" id="week-title">Hello!</div>
+                    <div class="status-sub" id="status-desc">Have a productive day.</div>
+                </div>
+                
+                <div class="progress-box">
+                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:5px; font-weight:600;">
+                        <span>Term Progress</span>
+                        <span id="prog-text">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="prog-bar"></div>
+                    </div>
+                </div>
+
+                <div class="grad-text">
+                    <span style="font-size:0.8rem; text-transform:uppercase; letter-spacing:1px;">Graduation Countdown</span><br>
+                    <span class="grad-num" id="grad-days">0</span> <span style="font-size:0.9rem;">Days</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card quote-card">
+            <div class="quote-text" id="quote-display">"The best way to predict the future is to create it."</div>
+            <div class="quote-nav">
+                <button class="nav-btn" onclick="changeQuote(-1)">❮</button>
+                <button class="nav-btn" onclick="changeQuote(1)">❯</button>
+            </div>
+        </div>
+
+        <div class="card calendar-card">
+            <div class="cal-header">
+                <h2 id="cal-title" style="font-size:1.5rem;">Month Year</h2>
+                <div>
+                    <button onclick="moveMonth(-1)" style="border:none; background:none; cursor:pointer; font-size:1.2rem; padding:0 10px;">❮</button>
+                    <button onclick="resetToToday()" style="border:none; background:rgba(0,0,0,0.05); color:var(--primary-dark); padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:600;">Today</button>
+                    <button onclick="moveMonth(1)" style="border:none; background:none; cursor:pointer; font-size:1.2rem; padding:0 10px;">❯</button>
+                </div>
+            </div>
+            <div class="cal-grid">
+                <div class="day-head">MON</div><div class="day-head">TUE</div><div class="day-head">WED</div><div class="day-head">THU</div><div class="day-head">FRI</div><div class="day-head">SAT</div><div class="day-head">SUN</div>
+                <div id="cal-body" style="display:contents;"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            Producer: miAoo
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="note-modal-overlay">
+        <div class="note-modal">
+            <div class="note-header" id="note-date-title">Date</div>
+            <textarea class="note-textarea" id="note-input" placeholder="Type your important events or thoughts here..."></textarea>
+            <div class="modal-btns">
+                <button class="btn btn-delete" onclick="deleteNote()">Clear</button>
+                <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-save" onclick="saveNote()">Save Note</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= 数据定义 =================
+        
+        // 1. 名言库
+        const quotes = [
+            "The best way to predict the future is to create it.",
+            "Believe you can and you're halfway there.",
+            "Don't watch the clock; do what it does. Keep going.",
+            "Success is not final, failure is not fatal: It is the courage to continue that counts.",
+            "Your time is limited, so don't waste it living someone else's life.",
+            "The only way to do great work is to love what you do.",
+            "Dream big and dare to fail.",
+            "It always seems impossible until it's done.",
+            "Start where you are. Use what you have. Do what you can.",
+            "Focus on being productive instead of busy.",
+            "Small steps in the right direction can turn out to be the biggest step of your life.",
+            "Discipline is choosing between what you want now and what you want most.",
+            "Don't let yesterday take up too much of today.",
+            "You are capable of amazing things.",
+            "Work hard in silence, let your success be your noise."
+        ];
+
+        // 2. 学期数据
+        const termData = [
+            { name: "Term 1", start: "2025-09-22", end: "2025-12-14" },
+            { name: "Term 2", start: "2026-01-12", end: "2026-03-29" },
+            { name: "Term 3", start: "2026-04-27", end: "2026-06-14" }
+        ];
+        const graduationDate = "2026-06-14";
+        
+        // 3. 周次映射 (直接使用你的数据)
+        const scheduleMap = {};
+        const rawData = [
+            ["Term 1","Week 0",['2025-09-22', '2025-09-23', '2025-09-24', '2025-09-25', '2025-09-26', '2025-09-27', '2025-09-28']],
+            ["Term 1","Week 1",['2025-09-29', '2025-09-30', '2025-10-01', '2025-10-02', '2025-10-03', '2025-10-04', '2025-10-05']],
+            ["Term 1","Week 2",['2025-10-06', '2025-10-07', '2025-10-08', '2025-10-09', '2025-10-10', '2025-10-11', '2025-10-12']],
+            ["Term 1","Week 3",['2025-10-13', '2025-10-14', '2025-10-15', '2025-10-16', '2025-10-17', '2025-10-18', '2025-10-19']],
+            ["Term 1","Week 4",['2025-10-20', '2025-10-21', '2025-10-22', '2025-10-23', '2025-10-24', '2025-10-25', '2025-10-26']],
+            ["Term 1","Week 5",['2025-10-27', '2025-10-28', '2025-10-29', '2025-10-30', '2025-10-31', '2025-11-01', '2025-11-02']],
+            ["Term 1","Week 6",['2025-11-03', '2025-11-04', '2025-11-05', '2025-11-06', '2025-11-07', '2025-11-08', '2025-11-09']],
+            ["Term 1","Week 7",['2025-11-10', '2025-11-11', '2025-11-12', '2025-11-13', '2025-11-14', '2025-11-15', '2025-11-16']],
+            ["Term 1","Week 8",['2025-11-17', '2025-11-18', '2025-11-19', '2025-11-20', '2025-11-21', '2025-11-22', '2025-11-23']],
+            ["Term 1","Week 9",['2025-11-24', '2025-11-25', '2025-11-26', '2025-11-27', '2025-11-28', '2025-11-29', '2025-11-30']],
+            ["Term 1","Week 10",['2025-12-01', '2025-12-02', '2025-12-03', '2025-12-04', '2025-12-05', '2025-12-06', '2025-12-07']],
+            ["Term 1","Week 11",['2025-12-08', '2025-12-09', '2025-12-10', '2025-12-11', '2025-12-12', '2025-12-13', '2025-12-14']],
+            ["Term 2","Week 0",['2026-01-12', '2026-01-13', '2026-01-14', '2026-01-15', '2026-01-16', '2026-01-17', '2026-01-18']],
+            ["Term 2","Week 1",['2026-01-19', '2026-01-20', '2026-01-21', '2026-01-22', '2026-01-23', '2026-01-24', '2026-01-25']],
+            ["Term 2","Week 2",['2026-01-26', '2026-01-27', '2026-01-28', '2026-01-29', '2026-01-30', '2026-01-31', '2026-02-01']],
+            ["Term 2","Week 3",['2026-02-02', '2026-02-03', '2026-02-04', '2026-02-05', '2026-02-06', '2026-02-07', '2026-02-08']],
+            ["Term 2","Week 4",['2026-02-09', '2026-02-10', '2026-02-11', '2026-02-12', '2026-02-13', '2026-02-14', '2026-02-15']],
+            ["Term 2","Week 5",['2026-02-16', '2026-02-17', '2026-02-18', '2026-02-19', '2026-02-20', '2026-02-21', '2026-02-22']],
+            ["Term 2","Week 6",['2026-02-23', '2026-02-24', '2026-02-25', '2026-02-26', '2026-02-27', '2026-02-28', '2026-03-01']],
+            ["Term 2","Week 7",['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06', '2026-03-07', '2026-03-08']],
+            ["Term 2","Week 8",['2026-03-09', '2026-03-10', '2026-03-11', '2026-03-12', '2026-03-13', '2026-03-14', '2026-03-15']],
+            ["Term 2","Week 9",['2026-03-16', '2026-03-17', '2026-03-18', '2026-03-19', '2026-03-20', '2026-03-21', '2026-03-22']],
+            ["Term 2","Week 10",['2026-03-23', '2026-03-24', '2026-03-25', '2026-03-26', '2026-03-27', '2026-03-28', '2026-03-29']],
+            ["Term 3","Week 0",['2026-04-27', '2026-04-28', '2026-04-29', '2026-04-30', '2026-05-01', '2026-05-02', '2026-05-03']],
+            ["Term 3","Week 1",['2026-05-04', '2026-05-05', '2026-05-06', '2026-05-07', '2026-05-08', '2026-05-09', '2026-05-10']],
+            ["Term 3","Week 2",['2026-05-11', '2026-05-12', '2026-05-13', '2026-05-14', '2026-05-15', '2026-05-16', '2026-05-17']],
+            ["Term 3","Week 3",['2026-05-18', '2026-05-19', '2026-05-20', '2026-05-21', '2026-05-22', '2026-05-23', '2026-05-24']],
+            ["Term 3","Week 4",['2026-05-25', '2026-05-26', '2026-05-27', '2026-05-28', '2026-05-29', '2026-05-30', '2026-05-31']],
+            ["Term 3","Week 5",['2026-06-01', '2026-06-02', '2026-06-03', '2026-06-04', '2026-06-05', '2026-06-06', '2026-06-07']],
+            ["Term 3","Week 6",['2026-06-08', '2026-06-09', '2026-06-10', '2026-06-11', '2026-06-12', '2026-06-13', '2026-06-14']]
+        ];
+        rawData.forEach(row => row[2].forEach(d => scheduleMap[d] = {term: row[0], week: row[1]}));
+
+        // ================= 状态管理 (LocalStorage) =================
+        
+        let appState = {
+            themeIndex: 0,
+            quoteIndex: 0,
+            notes: {} // "YYYY-MM-DD": "Note Content"
+        };
+
+        // 加载状态
+        function loadState() {
+            const saved = localStorage.getItem('miAooDashboardState');
+            if (saved) {
+                appState = JSON.parse(saved);
+            }
+            // 应用状态
+            document.body.setAttribute('data-theme', appState.themeIndex);
+            updateQuoteDisplay();
+        }
+
+        // 保存状态
+        function saveState() {
+            localStorage.setItem('miAooDashboardState', JSON.stringify(appState));
+        }
+
+        // ================= 功能逻辑 =================
+
+        // 1. 核心时钟与学期逻辑
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock-time').innerText = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('clock-date').innerText = now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', day: 'numeric' });
+            document.getElementById('clock-day').innerText = now.toLocaleDateString('en-GB', { weekday: 'long' });
+
+            // 倒计时
+            const grad = new Date(graduationDate);
+            const diff = grad - now;
+            const daysLeft = Math.ceil(diff / (86400000));
+            document.getElementById('grad-days').innerText = daysLeft > 0 ? daysLeft : 0;
+
+            // 学期状态
+            const todayKey = formatDate(now);
+            const status = scheduleMap[todayKey];
+            
+            if (status) {
+                document.getElementById('term-badge').innerText = status.term;
+                document.getElementById('week-title').innerText = status.week;
+                document.getElementById('status-desc').innerText = "Stay focused!";
+                // 进度条
+                const term = termData.find(t => t.name === status.term);
+                if (term) {
+                    const s = new Date(term.start).getTime();
+                    const e = new Date(term.end).getTime();
+                    const n = now.getTime();
+                    const p = Math.min(100, Math.max(0, ((n - s)/(e - s))*100));
+                    document.getElementById('prog-bar').style.width = `${p}%`;
+                    document.getElementById('prog-text').innerText = `${Math.round(p)}%`;
+                }
+            } else {
+                document.getElementById('term-badge').innerText = "Break";
+                document.getElementById('week-title').innerText = "Holiday";
+                document.getElementById('status-desc').innerText = "Relax mode on.";
+                document.getElementById('prog-bar').style.width = `0%`;
+            }
+        }
+
+        // 2. 名言功能
+        function updateQuoteDisplay() {
+            const q = document.getElementById('quote-display');
+            q.style.opacity = 0;
+            setTimeout(() => {
+                q.innerText = quotes[appState.quoteIndex];
+                q.style.opacity = 1;
+            }, 300);
+        }
+
+        function changeQuote(dir) {
+            appState.quoteIndex += dir;
+            if (appState.quoteIndex >= quotes.length) appState.quoteIndex = 0;
+            if (appState.quoteIndex < 0) appState.quoteIndex = quotes.length - 1;
+            saveState();
+            updateQuoteDisplay();
+        }
+
+        // 3. 主题切换
+        function toggleTheme() {
+            appState.themeIndex = (appState.themeIndex + 1) % 5; // 5种主题
+            document.body.setAttribute('data-theme', appState.themeIndex);
+            saveState();
+        }
+
+        // 4. 笔记与弹窗逻辑
+        let currentEditingDate = null;
+
+        function openNoteModal(dateStr) {
+            currentEditingDate = dateStr;
+            document.getElementById('note-date-title').innerText = new Date(dateStr).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+            document.getElementById('note-input').value = appState.notes[dateStr] || "";
+            
+            document.getElementById('note-modal-overlay').classList.add('active');
+            document.getElementById('note-input').focus();
+        }
+
+        function closeModal() {
+            document.getElementById('note-modal-overlay').classList.remove('active');
+            currentEditingDate = null;
+        }
+
+        function saveNote() {
+            if (!currentEditingDate) return;
+            const text = document.getElementById('note-input').value.trim();
+            if (text) {
+                appState.notes[currentEditingDate] = text;
+            } else {
+                delete appState.notes[currentEditingDate];
+            }
+            saveState();
+            closeModal();
+            renderCalendar(); // 重绘以显示颜色变化
+        }
+
+        function deleteNote() {
+            document.getElementById('note-input').value = "";
+            saveNote();
+        }
+
+        // 5. 日历渲染逻辑
+        let calViewDate = new Date();
+
+        function renderCalendar() {
+            const year = calViewDate.getFullYear();
+            const month = calViewDate.getMonth();
+            const today = new Date();
+            const todayKey = formatDate(today);
+
+            document.getElementById('cal-title').innerText = calViewDate.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            let startDay = firstDay.getDay() - 1;
+            if (startDay === -1) startDay = 6;
+
+            const container = document.getElementById('cal-body');
+            container.innerHTML = '';
+
+            // 空格
+            for(let i=0; i<startDay; i++) {
+                container.appendChild(document.createElement('div'));
+            }
+
+            // 日期
+            for(let d=1; d<=lastDay.getDate(); d++) {
+                const dateKey = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                const cell = document.createElement('div');
+                cell.className = 'day-cell';
+                cell.innerText = d;
+                
+                // 样式判断
+                if (dateKey === todayKey) cell.classList.add('today');
+                if (scheduleMap[dateKey]) cell.classList.add('has-class');
+                if (appState.notes[dateKey]) cell.classList.add('has-note'); // 笔记高亮
+
+                // 点击事件
+                cell.onclick = () => openNoteModal(dateKey);
+
+                // Title 提示
+                let titleText = "";
+                if (scheduleMap[dateKey]) titleText += `${scheduleMap[dateKey].term} - ${scheduleMap[dateKey].week}\n`;
+                if (appState.notes[dateKey]) titleText += `📝 Note: ${appState.notes[dateKey]}`;
+                if (titleText) cell.title = titleText;
+
+                container.appendChild(cell);
+            }
+        }
+
+        function moveMonth(step) {
+            calViewDate.setMonth(calViewDate.getMonth() + step);
+            renderCalendar();
+        }
+        function resetToToday() {
+            calViewDate = new Date();
+            renderCalendar();
+        }
+
+        // 辅助: 日期格式化 YYYY-MM-DD
+        function formatDate(d) {
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+
+        // ================= 初始化 =================
+        loadState();
+        updateClock();
+        setInterval(updateClock, 1000);
+        renderCalendar();
+
+    </script>
+</body>
+</html>
